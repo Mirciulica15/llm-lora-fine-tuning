@@ -1,0 +1,21 @@
+FROM /usr/share/ollama/.ollama/models/blobs/sha256-aeda25e63ebd698fab8638ffb778e68bed908b960d39d0becc650fa981609d25
+# Or: FROM gemma3:4b  (if you don’t have the IT QAT tag)
+# Attach your PEFT LoRA (directory with adapter_model.safetensors & config)
+ADAPTER ./lora-company-gemma3-4b-it-f16.gguf
+# Gemma 3 chat template (same as gemma3:latest)
+TEMPLATE """{{- range $i, $_ := .Messages }}
+{{- $last := eq (len (slice $.Messages $i)) 1 }}
+{{- if or (eq .Role "user") (eq .Role "system") }}<start_of_turn>user
+{{ .Content }}<end_of_turn>
+{{ if $last }}<start_of_turn>model
+{{ end }}
+{{- else if eq .Role "assistant" }}<start_of_turn>model
+{{ .Content }}{{ if not $last }}<end_of_turn>
+{{ end }}
+{{- end }}
+{{- end }}"""
+PARAMETER stop <end_of_turn>
+PARAMETER temperature 0.7
+PARAMETER top_k 64
+PARAMETER top_p 0.95
+PARAMETER num_ctx 4096
